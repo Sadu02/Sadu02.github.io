@@ -1,15 +1,13 @@
 name: Publier le portfolio
 
-# Récupère la dernière version publique du portfolio (page Claude de Sadu)
-# et la publie sur https://sadu02.github.io
+# Publie le site sur https://sadu02.github.io a chaque modification du depot
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [".github/workflows/deploy.yml"]
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -25,29 +23,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Récupérer la page du portfolio
+      - name: Verifier que le portfolio est present
         run: |
-          set -e
-          SRC="https://5942d583-4113-47aa-86cd-2452e4a788bc.frame.claudeusercontent.com/"
-          curl -sS -L -D headers.txt -o fetched.html -A "Mozilla/5.0 (GitHub Actions portfolio sync)" "$SRC"
-          echo "---- headers"; cat headers.txt
-          echo "---- size: $(wc -c < fetched.html) bytes"
-          echo "---- start"; head -c 600 fetched.html; echo
-          # garde-fous : on ne publie que si c'est bien le portfolio complet
-          grep -q "SADU Portfolio" fetched.html
-          test "$(wc -c < fetched.html)" -gt 500000
-          mv fetched.html index.html
+          test -f index.html || { echo "index.html manquant : ajoute le fichier du portfolio dans le depot"; exit 1; }
           touch .nojekyll
-
-      - name: Enregistrer la version dans le dépôt
-        run: |
-          git config user.name "Sadu02"
-          git config user.email "364623296+Sadu02@users.noreply.github.com"
-          git add index.html .nojekyll
-          git diff --cached --quiet || git commit -m "Portfolio : mise à jour depuis la page Claude"
-          git push
-
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
